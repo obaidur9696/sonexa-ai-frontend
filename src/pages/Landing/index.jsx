@@ -1,3 +1,5 @@
+import { MotionConfig } from 'framer-motion';
+import './landing.css';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../providers/AuthProvider';
@@ -157,7 +159,8 @@ const Landing = () => {
   const handleSignup = useCallback(() => navigate('/signup'), [navigate]);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-white dark:bg-gray-950">
+    <MotionConfig reducedMotion="user">
+    <div className="sonexa-home min-h-screen overflow-x-clip bg-white dark:bg-gray-950">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"><div className="orb orb-brand-1 animate-orb-pulse" /><div className="orb orb-brand-2 animate-orb-alt" style={{ top: '45%', right: '-8rem' }} /><div className="orb orb-accent animate-float-slow" style={{ bottom: '5%', left: '12%' }} /></div>
       {!user && <LandingHeader onLogin={handleLogin} onSignup={handleSignup} />}
       <HeroSection user={user} images={images} imagesReady={imagesReady} currentImageIndex={currentImageIndex} onSlideChange={setCurrentImageIndex} totalSessions={totalSessions} totalTalkTime={totalTalkTime} statsLoading={statsLoading} statsError={statsError} onRetryStats={retryStats} silencePeriod={silencePeriod} />
@@ -171,6 +174,7 @@ const Landing = () => {
         languages={languages} topics={topics} voiceAccents={voiceAccents} discussionDepth={discussionDepth} sensitivityRange={sensitivityRange} anonymousMinutes={anonymousMinutes} authenticatedMinutes={authenticatedMinutes} onStart={handleStart} />
       <LandingFooter />
     </div>
+    </MotionConfig>
   );
 };
 

@@ -1,6 +1,7 @@
+import './report.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { useSession } from '../../hooks/useSessions';
 import Loader from '../../components/ui/Loader/Loader';
 import Button from '../../components/ui/Button/Button';
@@ -119,92 +120,43 @@ const formatDuration = (seconds, locale, t) => {
   }
 };
 
-// Detects prefers-reduced-motion once; used to switch off the pointer-tilt effect.
-const prefersReducedMotion = typeof window !== 'undefined'
-  && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-/**
- * Wraps a dashboard card with a subtle pointer-driven 3D tilt.
- * Kept to the three chart cards only, everything else on the page stays flat and calm.
- */
-const TiltCard = ({ children, className = '' }) => {
-  const ref = useRef(null);
-  const rotateX = useMotionValue(0);
-  const rotateY = useMotionValue(0);
-  const springX = useSpring(rotateX, { stiffness: 180, damping: 20, mass: 0.6 });
-  const springY = useSpring(rotateY, { stiffness: 180, damping: 20, mass: 0.6 });
-
-  const handleMouseMove = (event) => {
-    if (prefersReducedMotion || !ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width - 0.5;
-    const py = (event.clientY - rect.top) / rect.height - 0.5;
-    rotateY.set(px * 9);
-    rotateX.set(-py * 9);
-  };
-
-  const handleMouseLeave = () => {
-    rotateX.set(0);
-    rotateY.set(0);
-  };
-
-  return (
-    <div style={{ perspective: 1100 }}>
-      <motion.div
-        ref={ref}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        style={{ rotateX: springX, rotateY: springY, transformStyle: 'preserve-3d' }}
-        className={className}
-      >
-        <div style={{ transform: 'translateZ(24px)', transformStyle: 'preserve-3d' }}>
-          {children}
-        </div>
-      </motion.div>
-    </div>
-  );
-};
-
 const MetricCard = ({ icon, label, value, delay = 0 }) => (
   <motion.div
     initial={{ opacity: 0, y: 14 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ delay, duration: 0.35 }}
-    className="surface-2 rounded-2xl p-3 sm:p-4 hover:shadow-lg transition-shadow flex flex-col items-center text-center"
+    className="report-metric"
   >
-    <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-indigo-500/10 dark:bg-indigo-400/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 mb-2">
-      <Icon name={icon} className="w-4 h-4 sm:w-5 sm:h-5" />
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-100">
+      <Icon name={icon} />{label}
     </span>
-    <p className="text-sm sm:text-base md:text-lg font-bold text-gray-900 dark:text-white">
-      {value}
-    </p>
-    <p className="text-[0.55rem] sm:text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mt-0.5">
-      {label}
-    </p>
+    <p className="mt-1 text-lg font-semibold tracking-tight tabular-nums sm:text-2xl">{value}</p>
   </motion.div>
 );
 
 const ScoreRing = ({ score, label, level, scoreLabel }) => {
+  const reduced = useReducedMotion();
   const safeScore = Math.min(100, Math.max(0, Number(score) || 0));
   const circumference = 2 * Math.PI * 42;
   const dashOffset = circumference - (safeScore / 100) * circumference;
 
   return (
-    <div className="flex flex-col items-center text-center h-full justify-center">
-      <div className="relative w-32 h-32 shrink-0">
+    <div className="flex flex-col items-center text-center my-auto justify-center">
+      <div className="report-dial relative h-40 w-40 shrink-0">
         <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100" role="img" aria-label={`${label}: ${safeScore}`}>
-          <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="8" className="text-gray-100 dark:text-white/10" />
+          <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="6" className="text-gray-100 dark:text-white/10" />
           <motion.circle
             cx="50"
             cy="50"
             r="42"
             fill="none"
             stroke="url(#scoreGradient)"
-            strokeWidth="8"
+            strokeWidth="6"
             strokeLinecap="round"
             strokeDasharray={circumference}
-            initial={{ strokeDashoffset: circumference }}
-            animate={{ strokeDashoffset: dashOffset }}
+            initial={reduced ? false : { strokeDashoffset: circumference }}
+            whileInView={{ strokeDashoffset: dashOffset }}
+            viewport={{ once: true }}
             transition={{ duration: 0.9, ease: 'easeOut' }}
           />
           <defs>
@@ -215,12 +167,11 @@ const ScoreRing = ({ score, label, level, scoreLabel }) => {
           </defs>
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-3xl font-bold text-gray-900 dark:text-white">{safeScore}</span>
-          <span className="text-[0.58rem] uppercase tracking-wider text-gray-400">{scoreLabel}</span>
+          <span className="text-4xl font-bold tracking-tight tabular-nums text-gray-900 dark:text-white">{safeScore}</span>
+          <span className="text-[0.58rem] uppercase tracking-wider text-gray-400">{scoreLabel} / 100</span>
         </div>
       </div>
-      <p className="mt-4 text-sm font-semibold text-gray-900 dark:text-white">{label}</p>
-      <p className="mt-1 text-sm text-indigo-600 dark:text-indigo-300 font-medium" dir="auto">{level}</p>
+      <p className="empty:hidden mt-4 rounded-full bg-indigo-500/10 px-4 py-1 text-sm text-indigo-700 dark:text-indigo-200 font-semibold" dir="auto">{level}</p>
     </div>
   );
 };
@@ -244,7 +195,7 @@ const ScoreGuide = ({ ranges, t }) => (
       <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100">{t.scoreGuide}</h3>
     </div>
     {ranges.length ? (
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <div className="report-ranges grid gap-2">
         {ranges.map((range) => (
           <div key={`${range.minScore}-${range.maxScore}-${range.level}`} className="rounded-xl border border-indigo-100 bg-indigo-50/50 px-2.5 py-2 text-center dark:border-indigo-400/15 dark:bg-indigo-500/8">
             <p className="text-xs font-bold text-gray-800 dark:text-gray-100" dir="auto">{range.level}</p>
@@ -258,342 +209,63 @@ const ScoreGuide = ({ ranges, t }) => (
   </div>
 );
 
-/**
- * Beautiful line chart for skill visualization
- */
 const SkillChart = ({ axes }) => {
-  const usable = axes.filter((axis) => Number.isFinite(Number(axis.score)));
-  if (usable.length < 3) {
-    return null;
-  }
-
-  const chartWidth = 500;
-  const chartHeight = 250;
-  const padding = { top: 40, bottom: 65, left: 40, right: 25 };
-  const graphWidth = chartWidth - padding.left - padding.right;
-  const graphHeight = chartHeight - padding.top - padding.bottom;
-
-  // Calculate points
-  const points = usable.map((axis, index) => {
-    const x = padding.left + (index / (usable.length - 1)) * graphWidth;
-    const y = padding.top + graphHeight - (Math.min(100, Math.max(0, Number(axis.score))) / 100) * graphHeight;
-    return { x, y, score: Number(axis.score), label: axis.label };
-  });
-
-  // Create path string for the line
-  const linePath = points.map((p, i) =>
-    `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`
-  ).join(' ');
-
-  // Create area path (filled area under the line)
-  const areaPath = points.map((p, i) =>
-    `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`
-  ).join(' ') + ` L ${points[points.length - 1].x} ${padding.top + graphHeight} L ${points[0].x} ${padding.top + graphHeight} Z`;
-
-  // Function to split label into two lines with proper hyphenation
-  const formatLabel = (label) => {
-    // Special case for "Grammar"
-    if (label.toLowerCase() === 'grammar') {
-      return {
-        line1: 'Gram-',
-        line2: 'mar'
-      };
-    }
-
-    // Split by space first
-    const words = label.split(' ');
-
-    if (words.length > 1) {
-      // For multi-word labels
-      if (words.length === 2) {
-        const firstWord = words[0];
-        const secondWord = words[1];
-
-        // Check if first word is long
-        if (firstWord.length > 7) {
-          const mid = Math.ceil(firstWord.length / 2);
-          return {
-            line1: firstWord.slice(0, mid) + '-',
-            line2: firstWord.slice(mid) + ' ' + secondWord
-          };
-        } else {
-          return {
-            line1: firstWord,
-            line2: secondWord
-          };
-        }
-      } else {
-        // More than 2 words
-        const half = Math.ceil(words.length / 2);
-        return {
-          line1: words.slice(0, half).join(' '),
-          line2: words.slice(half).join(' ')
-        };
-      }
-    } else {
-      // Single word
-      const word = words[0];
-      if (word.length > 7) {
-        // Find a good break point
-        const breakPoint = Math.ceil(word.length / 2);
-        return {
-          line1: word.slice(0, breakPoint) + '-',
-          line2: word.slice(breakPoint)
-        };
-      } else {
-        return {
-          line1: word,
-          line2: null
-        };
-      }
-    }
-  };
-
+  const reduced = useReducedMotion();
   return (
-    <div className="flex flex-col items-center w-full">
-      <svg
-        viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-        className="w-full max-w-[520px] h-auto"
-        role="img"
-        aria-label="Skills performance chart"
-      >
-        <defs>
-          <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#6366f1" stopOpacity="0.4" />
-            <stop offset="50%" stopColor="#6366f1" stopOpacity="0.15" />
-            <stop offset="100%" stopColor="#6366f1" stopOpacity="0.02" />
-          </linearGradient>
-          <linearGradient id="lineGradient" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#6366f1" />
-            <stop offset="50%" stopColor="#818cf8" />
-            <stop offset="100%" stopColor="#a855f7" />
-          </linearGradient>
-          <filter id="glow">
-            <feGaussianBlur stdDeviation="4" result="coloredBlur" />
-            <feMerge>
-              <feMergeNode in="coloredBlur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-          <filter id="shadow">
-            <feDropShadow dx="0" dy="2" stdDeviation="3" floodOpacity="0.2" />
-          </filter>
-        </defs>
-
-        {/* Grid lines with values */}
-        {[0, 20, 40, 60, 80, 100].map((value) => {
-          const y = padding.top + graphHeight - (value / 100) * graphHeight;
-          return (
-            <g key={value}>
-              <line
-                x1={padding.left}
-                y1={y}
-                x2={padding.left + graphWidth}
-                y2={y}
-                stroke="currentColor"
-                strokeOpacity="0.08"
-                className="text-gray-400 dark:text-gray-500"
-                strokeDasharray="6 6"
-              />
-              <text
-                x={padding.left - 12}
-                y={y + 5}
-                textAnchor="end"
-                className="fill-gray-400 dark:fill-gray-500 text-[11px] font-semibold"
-              >
-                {value}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* Y-axis label */}
-        <text
-          x={padding.left - 30}
-          y={padding.top + graphHeight / 2}
-          textAnchor="middle"
-          transform={`rotate(-90, ${padding.left - 30}, ${padding.top + graphHeight / 2})`}
-          className="fill-gray-400 dark:fill-gray-500 text-[10px] font-medium tracking-wider"
-        >
-          SCORE
-        </text>
-
-        {/* Filled area under curve with animation */}
-        <motion.path
-          d={areaPath}
-          fill="url(#areaGradient)"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.7 }}
-        />
-
-        {/* Main line with glow */}
-        <motion.path
-          d={linePath}
-          fill="none"
-          stroke="url(#lineGradient)"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          filter="url(#glow)"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 1, ease: 'easeInOut' }}
-        />
-
-        {/* Data points with values */}
-        {points.map((p, index) => (
-          <motion.g
-            key={index}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.5 + index * 0.12, duration: 0.5, type: 'spring', stiffness: 200 }}
-          >
-            {/* Outer glow ring */}
-            <circle
-              cx={p.x}
-              cy={p.y}
-              r="18"
-              fill="#6366f1"
-              opacity="0.08"
-            />
-            {/* Middle glow ring */}
-            <circle
-              cx={p.x}
-              cy={p.y}
-              r="10"
-              fill="#6366f1"
-              opacity="0.15"
-            />
-            {/* Main point */}
-            <circle
-              cx={p.x}
-              cy={p.y}
-              r="6"
-              fill="#6366f1"
-              stroke="#fff"
-              strokeWidth="3"
-              className="dark:stroke-gray-900"
-              filter="url(#shadow)"
-            />
-            {/* Value label above point - LARGER FONT */}
-            <text
-              x={p.x}
-              y={p.y - 22}
-              textAnchor="middle"
-              className="fill-gray-800 dark:fill-gray-200 text-[15px] font-extrabold"
-              filter="url(#shadow)"
-            >
-              {Math.round(p.score)}
-            </text>
-            {/* Small decorative dot */}
-            <circle
-              cx={p.x}
-              cy={p.y + 2}
-              r="2"
-              fill="#818cf8"
-              opacity="0.4"
-            />
-          </motion.g>
-        ))}
-
-        {/* Labels on X axis with proper hyphenation */}
-        {usable.map((axis, index) => {
-          const x = padding.left + (index / (usable.length - 1)) * graphWidth;
-          const formatted = formatLabel(axis.label);
-
-          return (
-            <g key={axis.label}>
-              <text
-                x={x}
-                y={padding.top + graphHeight + 25}
-                textAnchor="middle"
-                className="fill-gray-700 dark:fill-gray-300 text-[12px] font-bold"
-              >
-                <tspan x={x} dy="0">{formatted.line1}</tspan>
-                {formatted.line2 && (
-                  <tspan x={x} dy="1.4em">{formatted.line2}</tspan>
-                )}
-              </text>
-              {/* Decorative line below label */}
-              <line
-                x1={x - 15}
-                y1={padding.top + graphHeight + 42 + (formatted.line2 ? 0 : 0)}
-                x2={x + 15}
-                y2={padding.top + graphHeight + 42 + (formatted.line2 ? 0 : 0)}
-                stroke="#6366f1"
-                strokeWidth="2"
-                opacity="0.15"
-                strokeLinecap="round"
-              />
-              {/* Small dot below label */}
-              <circle
-                cx={x}
-                cy={padding.top + graphHeight + 42 + (formatted.line2 ? 0 : 0)}
-                r="3"
-                fill="#6366f1"
-                opacity="0.3"
-              />
-            </g>
-          );
-        })}
-      </svg>
-
-      {/* Detailed feedback below - stays exactly as is */}
-      <div className="w-full mt-6 divide-y divide-gray-100 dark:divide-white/10">
-        {usable.map((axis) => (
-          <div key={axis.label} className="py-3 first:pt-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                {axis.label}
-              </span>
-              <span className="text-sm font-bold text-gray-900 dark:text-white shrink-0">
-                {Math.round(axis.score)}
+    <div className="space-y-6">
+      {axes.map((axis, index) => {
+        const score = Math.min(100, Math.max(0, Number(axis.score)));
+        return (
+          <div key={axis.label}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{axis.label}</h3>
+              <span className="text-sm font-semibold tabular-nums text-gray-500 dark:text-gray-400">
+                <strong className="text-lg tracking-tight text-gray-900 dark:text-white">{score}</strong> / 100
               </span>
             </div>
-            {axis.level && (
-              <p className="mt-0.5 text-xs text-indigo-600 dark:text-indigo-300 font-medium" dir="auto">
-                {axis.level}
-              </p>
-            )}
-            {axis.feedback && (
-              <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400" dir="auto">
-                {axis.feedback}
-              </p>
-            )}
+            <div aria-hidden="true" className="report-track my-2.5">
+              <motion.div
+                className="report-fill"
+                style={{ width: score + '%' }}
+                initial={reduced ? false : { scaleX: 0 }}
+                whileInView={{ scaleX: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.85, delay: index * 0.1, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </div>
+            {axis.level && <p dir="auto" className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">{axis.level}</p>}
+            {axis.feedback && <p dir="auto" className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-300">{axis.feedback}</p>}
           </div>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 };
 
 const MessageBalance = ({ userMessages, assistantMessages, t }) => {
   const total = userMessages + assistantMessages;
-  const userPercent = total ? Math.round((userMessages / total) * 100) : 0;
+  if (!total) return <p className="text-sm text-gray-500 dark:text-gray-400">{t.noData}</p>;
+  const userPercent = Math.round(userMessages / total * 100);
 
   return (
-    <div className="flex flex-col items-center text-center h-full justify-center">
-      <div
-        className="w-32 h-32 rounded-full relative shrink-0"
-        style={{ background: `conic-gradient(#6366f1 0 ${userPercent}%, #a855f7 ${userPercent}% 100%)` }}
-        role="img"
-        aria-label={`${t.userShare}: ${userPercent}%`}
-      >
-        <div className="absolute inset-3 rounded-full bg-white dark:bg-gray-900 flex flex-col items-center justify-center">
-          <span className="text-2xl font-bold text-gray-900 dark:text-white">{userPercent}%</span>
-          <span className="text-[0.58rem] uppercase tracking-wider text-gray-400">{t.userShare}</span>
-        </div>
+    <div className="my-auto">
+      <div className="flex justify-between gap-3">
+        {[t.user, t.assistant].map((label, index) => (
+          <div key={label} className={index ? 'text-right' : ''}>
+            <p className="text-xs font-medium text-gray-600 dark:text-gray-300">{label}</p>
+            <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-gray-900 dark:text-white">
+              {index ? 100 - userPercent : userPercent}%
+            </p>
+          </div>
+        ))}
       </div>
-      <div className="mt-5 space-y-2.5 text-sm w-full max-w-[180px]">
-        <div className="flex items-center justify-between gap-5">
-          <span className="flex items-center gap-2 text-gray-600 dark:text-gray-300"><span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />{t.user}</span>
-          <span className="font-semibold text-gray-900 dark:text-white">{userMessages}</span>
-        </div>
-        <div className="flex items-center justify-between gap-5">
-          <span className="flex items-center gap-2 text-gray-600 dark:text-gray-300"><span className="w-2.5 h-2.5 rounded-full bg-purple-500" />{t.assistant}</span>
-          <span className="font-semibold text-gray-900 dark:text-white">{assistantMessages}</span>
-        </div>
+      <motion.div aria-hidden="true" className="my-4 flex h-3 overflow-hidden rounded-full bg-teal-400"
+        initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
+        <div className="bg-indigo-500" style={{ width: userMessages / total * 100 + '%' }} />
+      </motion.div>
+      <div className="flex justify-between gap-3 text-xs font-medium text-gray-600 dark:text-gray-300">
+        <span><i className="mr-1 inline-block size-2 rounded-full bg-indigo-500" /> {userMessages} {userMessages === 1 ? 'message' : 'messages'}</span>
+        <span>{assistantMessages} {assistantMessages === 1 ? 'message' : 'messages'} <i className="ml-1 inline-block size-2 rounded-full bg-teal-400" /></span>
       </div>
     </div>
   );
@@ -605,7 +277,7 @@ const DashboardCard = ({ icon, title, tone = 'indigo', children, delay = 0, clas
     animate={{ opacity: 1, y: 0 }}
     transition={{ delay, duration: 0.4 }}
   >
-    <TiltCard className={`card-md p-5 sm:p-6 h-full ${className}`}>
+    <div className={`card-md flex flex-col p-5 sm:p-6 h-full ${className}`}>
       <div className="flex items-center gap-2.5 mb-5">
         <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${tone === 'purple' ? 'bg-purple-500/10 text-purple-600 dark:text-purple-300' : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300'}`}>
           <Icon name={icon} />
@@ -613,7 +285,7 @@ const DashboardCard = ({ icon, title, tone = 'indigo', children, delay = 0, clas
         <h2 className="text-base font-bold text-gray-900 dark:text-white">{title}</h2>
       </div>
       {children}
-    </TiltCard>
+    </div>
   </motion.div>
 );
 
@@ -630,7 +302,7 @@ const FeedbackList = ({ title, icon, items, emptyText, tone = 'indigo' }) => (
         {items.map((item, index) => (
           <motion.li
             key={`${item}-${index}`}
-            className="flex gap-3 text-sm leading-relaxed text-gray-700 dark:text-gray-300"
+            className="report-point flex gap-3 text-sm leading-relaxed text-gray-700 dark:text-gray-300"
             dir="auto"
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
@@ -663,7 +335,7 @@ const MessageBubble = ({ message, index, t, locale }) => {
       </span>
       <div className={`group max-w-[82%] sm:max-w-[72%] ${isUser ? 'text-right' : ''}`}>
         <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${isUser ? 'bg-gradient-to-br from-indigo-600 to-purple-600 text-white rounded-br-sm' : 'surface-2 text-gray-800 dark:text-gray-100 rounded-bl-sm'}`}>
-          <p className="whitespace-pre-wrap text-left" dir="auto">{message.text}</p>
+          <p className="whitespace-pre-wrap text-start" dir="auto">{message.text}</p>
           <div className={`mt-2 flex items-center gap-2 text-[0.62rem] ${isUser ? 'text-white/65 justify-end' : 'text-gray-400 dark:text-gray-500'}`}>
             <span>{senderLabel}</span>
             <span>•</span>
@@ -674,7 +346,7 @@ const MessageBubble = ({ message, index, t, locale }) => {
           type="button"
           onClick={() => navigator.clipboard?.writeText(message.text)}
           className="mt-1.5 inline-flex items-center gap-1 text-[0.65rem] text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
-          aria-label={t.copy}
+          aria-label="Copy message"
         >
           <Icon name="copy" className="w-3 h-3" />
         </button>
@@ -712,6 +384,7 @@ const CopyButton = ({ textToCopy }) => {
 };
 
 const SessionDetail = () => {
+  const reduced = useReducedMotion();
   const { sessionId } = useParams();
   const navigate = useNavigate();
   const { session, isLoading, error } = useSession(sessionId);
@@ -726,9 +399,9 @@ const SessionDetail = () => {
 
   useEffect(() => {
     if (!conversationOpen || !session?.messages?.length) return undefined;
-    const timer = window.setTimeout(() => conversationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+    const timer = window.setTimeout(() => conversationRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }), 80);
     return () => window.clearTimeout(timer);
-  }, [conversationOpen, session?.messages?.length]);
+  }, [conversationOpen, session?.messages?.length, reduced]);
 
   const conversationMetrics = useMemo(() => {
     const messages = session?.messages || [];
@@ -792,12 +465,10 @@ const SessionDetail = () => {
   const sessionStatus = session.status === 'ended' ? t.completed : t.active;
 
   return (
-    <div className="min-h-screen page-gradient relative overflow-x-hidden" dir="auto">
-      <div className="orb orb-brand-1 animate-orb-pulse pointer-events-none" />
-      <div className="orb orb-brand-2 animate-orb-alt pointer-events-none" style={{ bottom: '14%', right: '-8rem' }} />
-
-      <main className="w-full py-6 sm:py-9 relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
-        <motion.header initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="mb-6">
+    <MotionConfig reducedMotion="user" transition={reduced ? { duration: 0 } : undefined}>
+      <div className="session-report min-h-screen px-4 py-6 sm:px-6 sm:py-9 lg:px-8">
+        <div key={sessionId} className="mx-auto max-w-6xl">
+        <motion.header initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => navigate(-1)}
@@ -806,26 +477,41 @@ const SessionDetail = () => {
             <Icon name="arrowLeft" className="w-4 h-4" />
             {t.back}
           </button>
+          <button
+            type="button"
+            aria-controls="session-conversation"
+            className="inline-flex items-center gap-2 rounded-full bg-indigo-500/10 px-4 py-2 text-sm font-semibold text-indigo-700 transition-colors hover:bg-indigo-500/20 dark:text-indigo-200"
+            onClick={() => conversationOpen
+              ? conversationRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' })
+              : setConversationOpen(true)}
+          >
+            <Icon name="message" /> View transcript
+          </button>
         </motion.header>
 
         {/* Hero: everything a person needs at first glance, shown exactly once. */}
-        <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4 }} className="card-md overflow-hidden mb-5">
-          <div className="h-1 w-full" style={{ background: 'var(--grad-brand)' }} />
-          <div className="p-5 sm:p-7">
+        <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4 }} className="report-cover mb-5">
+          <svg aria-hidden="true" viewBox="0 0 360 120" className="report-wave">
+            {Array.from({ length: 60 }, (_, i) => {
+              const amplitude = 3 + 46 * Math.sin(i / 19) ** 2 * (0.55 + 0.45 * Math.cos(i * 0.79));
+              return <path key={i} d={`M${i * 6 + 3} ${60 - amplitude} v${amplitude * 2}`} />;
+            })}
+          </svg>
+          <div className="relative p-5 sm:p-8">
             <div className="flex flex-wrap items-center gap-3 mb-3">
-              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${session.status === 'ended' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'}`}>
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${session.status === 'ended' ? 'bg-emerald-400/15 text-emerald-200' : 'bg-indigo-400/20 text-indigo-100'}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${session.status === 'ended' ? 'bg-emerald-500' : 'bg-indigo-500 animate-pulse'}`} />
                 {sessionStatus}
               </span>
-              <span className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+              <span className="text-xs text-indigo-100 flex items-center gap-1.5">
                 <Icon name="calendar" className="w-3.5 h-3.5" />
                 {formatDate(session.createdAt, locale)}
               </span>
             </div>
             {/* ✅ Only ONE title - no duplicate */}
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white break-words" dir="auto">{displayTitle}</h1>
+            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-balance break-words sm:max-w-[72%]" dir="auto">{displayTitle}</h1>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mt-5 sm:mt-7">
+            <div className="report-metrics grid grid-cols-2 md:grid-cols-4 mt-6 sm:mt-8">
               <MetricCard icon="clock" label={t.duration} value={formatDuration(conversationMetrics.duration, locale, t)} delay={0.1} />
               <MetricCard icon="document" label={t.words} value={new Intl.NumberFormat(locale).format(conversationMetrics.totalWords)} delay={0.15} />
               <MetricCard icon="message" label={t.messages} value={new Intl.NumberFormat(locale).format(conversationMetrics.totalMessages)} delay={0.2} />
@@ -856,7 +542,7 @@ const SessionDetail = () => {
             </motion.section>
 
             {/* The dashboard: three distinct visualizations, none repeating the same data. */}
-            <section className="grid xl:grid-cols-[1.2fr_1fr] gap-5 mb-5">
+            <section className="grid xl:grid-cols-[1.65fr_1fr] gap-5 mb-5">
               <DashboardCard icon="activity" title={t.skills} delay={0.15}>
                 {skillAxes.length ? <SkillChart axes={skillAxes} /> : <p className="text-sm text-gray-500 dark:text-gray-400 py-10 text-center">{t.noData}</p>}
                 <ScoreGuide ranges={scoreRanges} t={t} />
@@ -867,7 +553,7 @@ const SessionDetail = () => {
                   {overall?.status && Number.isFinite(Number(overall.score)) ? (
                     <ScoreRing score={overall.score} label={t.overall} level={overall.level} scoreLabel={t.score} />
                   ) : (
-                    <div className="h-full flex items-center justify-center gap-2 text-sm text-gray-500 dark:text-gray-400 py-8">
+                    <div className="flex-1 flex items-center justify-center gap-2 text-sm text-gray-500 dark:text-gray-400 py-8">
                       {t.noData}
                     </div>
                   )}
@@ -921,8 +607,8 @@ const SessionDetail = () => {
 
           <AnimatePresence initial={false}>
             {conversationOpen && (
-              <motion.div id="session-conversation" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28 }} className="overflow-hidden">
-                <div className="border-t border-gray-100 dark:border-white/10 px-5 py-6 sm:px-7 space-y-5">
+              <motion.div id="session-conversation" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: reduced ? 0 : 0.28 }} className="overflow-hidden">
+                <div className="report-thread border-t border-gray-100 dark:border-white/10 px-5 py-6 sm:px-7 space-y-5">
                   {session.messages?.map((message, index) => (
                     <MessageBubble key={`${message.timestamp}-${index}`} message={message} index={index} t={t} locale={locale} />
                   ))}
@@ -974,8 +660,9 @@ const SessionDetail = () => {
             )}
           </AnimatePresence>
         </section>
-      </main>
-    </div>
+        </div>
+      </div>
+    </MotionConfig>
   );
 };
 

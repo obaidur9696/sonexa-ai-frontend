@@ -1,4 +1,4 @@
-import { RefreshCw } from 'lucide-react';
+import { Mic, RefreshCw } from 'lucide-react';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Button from '../../../components/ui/Button/Button';
@@ -154,12 +154,12 @@ const SessionSetup = memo(({
       <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6">
         <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} className="mb-8 text-center sm:mb-10">
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600 dark:text-indigo-400">Get started instantly</p>
-          <h2 className="mb-3 text-3xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-4xl md:text-5xl">Begin Your <span className="bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">Conversation</span></h2>
+          <h2 className="mb-3 text-3xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-4xl md:text-5xl">Begin your <span className="voice-accent">conversation</span></h2>
           <p className="text-sm text-gray-600 dark:text-gray-400 sm:text-base">Personalize your AI experience in seconds</p>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ delay: 0.08 }} className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl dark:border-white/6 dark:bg-gray-900/80">
-          <div className="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
+        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ delay: 0.08 }} className="voice-panel overflow-hidden border border-gray-100 bg-white dark:border-white/6 dark:bg-gray-900/80">
+          <div className="h-1 w-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-violet-400" />
           <form onSubmit={handleSubmit} className="space-y-6 p-5 sm:p-8 md:p-10">
             {!user && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input label="Name" value={form.name} onChange={(event) => setField('name', event.target.value)} placeholder="Enter your name" autoComplete="name" fullWidth />
@@ -193,7 +193,7 @@ const SessionSetup = memo(({
 
             <MicrophoneAccess status={microphoneStatus} onRequest={requestMicrophoneAccess} />
 
-            <div className="pt-1"><Button type="submit" fullWidth size="lg" disabled={authLoading || microphoneStatus !== 'granted'} className="group relative overflow-hidden py-4 text-base sm:text-lg"><span className="relative z-10 flex items-center justify-center gap-2"><span aria-hidden="true">🚀</span>{user ? 'Start Premium Session' : 'Start Free Trial'}</span><span aria-hidden="true" className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" /></Button></div>
+            <div className="pt-1"><Button type="submit" fullWidth size="lg" disabled={authLoading || microphoneStatus !== 'granted'} className="group relative overflow-hidden py-4 text-base sm:text-lg"><span className="relative z-10 flex items-center justify-center gap-2"><Mic aria-hidden="true" size={19} />{user ? 'Start Premium Session' : 'Start Free Trial'}</span><span aria-hidden="true" className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" /></Button></div>
             <div className="space-y-2 pt-1 text-center">
               {!user ? <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-gray-600 dark:text-gray-400 sm:text-sm"><span className="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700 dark:bg-green-500/20 dark:text-green-300">{anonymousMinutes}-min free trial</span><span>Sign in for unlimited premium sessions</span></div> : <p className="text-xs text-gray-600 dark:text-gray-400 sm:text-sm"><span className="mr-2 inline-block rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">{authenticatedMinutes}-min / sessions</span>Premium access</p>}
               <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-500"><span>🔒 Enterprise security</span><span className="hidden sm:inline" aria-hidden="true">•</span><span>100+ languages</span><span className="hidden sm:inline" aria-hidden="true">•</span><span>1000+ topics</span></p>

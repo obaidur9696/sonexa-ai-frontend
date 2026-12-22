@@ -1,0 +1,105 @@
+.sonexa-home {
+  --home-radius: clamp(1.35rem, 3vw, 2.25rem);
+  --home-spectrum: linear-gradient(110deg, #9defff, #b8baff 38%, #ecc2ff 65%, #9defff);
+}
+
+.sonexa-home section[id] { scroll-margin-top: 4rem; }
+
+.voice-hero {
+  background: #0b0c24;
+  min-height: min(88svh, 58rem);
+  border-radius: 0 0 calc(var(--home-radius) * 1.5) calc(var(--home-radius) * 1.5);
+}
+
+.voice-light {
+  background:
+    radial-gradient(ellipse at 0% 48%, #148db448, transparent 40%),
+    radial-gradient(ellipse at 100% 42%, #803bdf66, transparent 42%),
+    radial-gradient(ellipse at 50% 116%, #5747d680, transparent 56%),
+    linear-gradient(165deg, #100f32bf, #070921d9);
+}
+
+.voice-lines {
+  top: 6%;
+  height: 75%;
+  opacity: .65;
+}
+
+.voice-title {
+  font-size: clamp(2rem, 10vw, 5.7rem);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -.065em;
+  text-wrap: balance;
+}
+
+.voice-title em {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: 1.16em;
+  letter-spacing: -.055em;
+  padding-right: .1em;
+  background-image: var(--home-spectrum);
+}
+
+.sonexa-home h2 {
+  font-size: clamp(2rem, 4.3vw, 3.4rem);
+  line-height: 1.12;
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+
+.voice-accent { background-image: var(--grad-brand); }
+.dark .voice-accent { background-image: var(--home-spectrum); }
+
+.voice-accent, .voice-title em {
+  background-clip: text;
+  background-size: 180% 100%;
+  color: transparent;
+}
+
+.voice-primary {
+  background: var(--grad-brand);
+  box-shadow: inset 0 1px 0 #ffffff52, 0 10px 36px #6356ff54;
+}
+
+.voice-primary:hover { box-shadow: inset 0 1px 0 #ffffff66, 0 12px 44px #795aff88; }
+
+.voice-metrics {
+  border-top: 1px solid #ffffff21;
+  padding-top: 1.75rem;
+}
+
+.voice-metrics > :nth-child(even) { border-left: 1px solid #ffffff21; }
+
+.voice-card, .voice-panel {
+  border-radius: var(--home-radius);
+  box-shadow: 0 2px 5px #25215b04, 0 16px 48px -20px #28205e21;
+}
+
+.voice-card { transition: box-shadow .35s ease, border-color .35s ease; }
+.voice-card:hover { border-color: #8274f566; box-shadow: 0 18px 48px -18px #5346bd38; }
+.voice-panel { box-shadow: 0 24px 80px -26px #33288136; }
+.voice-panel button[type="submit"] { border-radius: 1rem; }
+
+@media (min-width: 640px) {
+  .voice-metrics > :nth-child(3) { border-left: 1px solid #ffffff21; }
+}
+
+@media (max-width: 639px) {
+  .voice-lines { height: 48%; opacity: .3; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .voice-lines { animation: voice-drift 10s ease-in-out infinite alternate; }
+  .voice-title em, .voice-accent { animation: voice-tint 7s ease-in-out infinite alternate; }
+}
+
+@keyframes voice-drift {
+  from { transform: scaleY(.9) translateY(-3%); }
+  to { transform: scaleY(1.08) translateY(3%); }
+}
+
+@keyframes voice-tint {
+  to { background-position: 100% 50%; }
+}
