@@ -9,6 +9,7 @@ import {
 
 const Dropdown = ({
   options = [],
+  menuStatus,
   value,
   onChange,
   placeholder = 'Select option',
@@ -127,8 +128,9 @@ const Dropdown = ({
       </button>
 
       {isOpen && (
-        <div id={listId} role="listbox" aria-labelledby={label ? labelId : undefined} className={selectMenuClasses}>
-          <div className="max-h-56 overflow-y-auto py-1">
+        <div className={selectMenuClasses}>
+          {menuStatus}
+          <div id={listId} role="listbox" aria-labelledby={label ? labelId : undefined} className="max-h-56 overflow-y-auto py-1">
             {options.map((option, index) => {
               const isSelected = option.value === value;
 

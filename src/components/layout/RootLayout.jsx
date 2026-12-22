@@ -28,7 +28,7 @@ const RootLayout = () => {
     window.requestAnimationFrame(() => mobileMenuButtonRef.current?.focus());
   };
 
-  if (isLoading) return <Loader size="lg" fullScreen />;
+  if (isLoading && location.pathname !== '/') return <Loader size="lg" fullScreen />;
 
   const shouldShowSidebar = user && isSidebarRoute(location.pathname);
   const showMobileToggle = shouldShowSidebar && isMobile;

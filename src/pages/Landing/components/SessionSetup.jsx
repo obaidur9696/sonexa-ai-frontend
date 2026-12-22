@@ -1,7 +1,9 @@
+import { RefreshCw } from 'lucide-react';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Button from '../../../components/ui/Button/Button';
 import Dropdown from '../../../components/ui/Dropdown/Dropdown';
+import Loader from '../../../components/ui/Loader/Loader';
 import Input from '../../../components/ui/Input/Input';
 import RangeSlider from '../../../components/ui/RangeSlider/RangeSlider';
 import SearchableDropdown from '../../../components/ui/SearchableDropdown/SearchableDropdown';
@@ -22,6 +24,10 @@ const RequiredField = ({ id, label, error, children }) => (
 
 const SessionSetup = memo(({
   user,
+  authLoading,
+  configLoading,
+  configError,
+  onRetryConfig,
   languages,
   topics,
   voiceAccents,
@@ -31,7 +37,32 @@ const SessionSetup = memo(({
   authenticatedMinutes,
   onStart,
 }) => {
-  const [form, setForm] = useState(initialForm);
+  const [values, setForm] = useState(initialForm);
+  // A late configuration response can replace the local options after selection.
+  const form = {
+    ...values,
+    language: languages.some(({ value }) => value === values.language) ? values.language : '',
+    topic: topics.some(({ value }) => value === values.topic) ? values.topic : '',
+    voiceAccent: voiceAccents.some(({ value }) => value === values.voiceAccent) ? values.voiceAccent : '',
+    discussionDepth: discussionDepth.some(({ value }) => value === values.discussionDepth)
+      ? values.discussionDepth : discussionDepth[0].value,
+  };
+  const menuStatus = configLoading ? (
+    <div className="py-2"><Loader size="sm" text="Updating options..." /></div>
+  ) : configError ? (
+    <div className="flex items-center justify-between gap-2 border-b border-gray-100 bg-gray-50 py-1 pl-3 pr-1 text-xs font-medium text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">
+      <span role="status">Using default options</span>
+      <button
+        type="button"
+        aria-label="Refresh session options"
+        title="Refresh session options"
+        onClick={onRetryConfig}
+        className="rounded-full p-2 text-indigo-600 transition-colors hover:bg-indigo-100 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+      >
+        <RefreshCw aria-hidden="true" className="h-4 w-4" />
+      </button>
+    </div>
+  ) : null;
   const [errors, setErrors] = useState({ language: '', topic: '', voiceAccent: '' });
   const [microphoneStatus, setMicrophoneStatus] = useState('checking');
   const setField = useCallback((field, value) => setForm((current) => ({ ...current, [field]: typeof value === 'object' ? value.value : value })), []);
@@ -109,7 +140,7 @@ const SessionSetup = memo(({
       document.getElementById(firstError)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    if (microphoneStatus !== 'granted') return;
+    if (authLoading || microphoneStatus !== 'granted') return;
     onStart(form);
   };
 
@@ -136,9 +167,9 @@ const SessionSetup = memo(({
             </div>}
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <RequiredField id="lang-field" label="Language" error={errors.language}><SearchableDropdown options={languages} value={form.language} onChange={(option) => setField('language', option)} placeholder="Select language" fullWidth /></RequiredField>
-              <RequiredField id="topic-field" label="Topic" error={errors.topic}><SearchableDropdown options={topics} value={form.topic} onChange={(option) => setField('topic', option)} placeholder="Select topic" fullWidth /></RequiredField>
-              <RequiredField id="accent-field" label="Voice Accent" error={errors.voiceAccent}><Dropdown options={voiceAccents} value={form.voiceAccent} onChange={(option) => setField('voiceAccent', option)} placeholder="Select accent" fullWidth /></RequiredField>
+              <RequiredField id="lang-field" label="Language" error={errors.language}><SearchableDropdown menuStatus={menuStatus} options={languages} value={form.language} onChange={(option) => setField('language', option)} placeholder="Select language" fullWidth /></RequiredField>
+              <RequiredField id="topic-field" label="Topic" error={errors.topic}><SearchableDropdown menuStatus={menuStatus} options={topics} value={form.topic} onChange={(option) => setField('topic', option)} placeholder="Select topic" fullWidth /></RequiredField>
+              <RequiredField id="accent-field" label="Voice Accent" error={errors.voiceAccent}><Dropdown menuStatus={menuStatus} options={voiceAccents} value={form.voiceAccent} onChange={(option) => setField('voiceAccent', option)} placeholder="Select accent" fullWidth /></RequiredField>
             </div>
 
             <fieldset className="space-y-3"><legend className="text-sm font-medium text-gray-700 dark:text-gray-300">Conversation Depth</legend>
@@ -162,7 +193,7 @@ const SessionSetup = memo(({
 
             <MicrophoneAccess status={microphoneStatus} onRequest={requestMicrophoneAccess} />
 
-            <div className="pt-1"><Button type="submit" fullWidth size="lg" disabled={microphoneStatus !== 'granted'} className="group relative overflow-hidden py-4 text-base sm:text-lg"><span className="relative z-10 flex items-center justify-center gap-2"><span aria-hidden="true">🚀</span>{user ? 'Start Premium Session' : 'Start Free Trial'}</span><span aria-hidden="true" className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" /></Button></div>
+            <div className="pt-1"><Button type="submit" fullWidth size="lg" disabled={authLoading || microphoneStatus !== 'granted'} className="group relative overflow-hidden py-4 text-base sm:text-lg"><span className="relative z-10 flex items-center justify-center gap-2"><span aria-hidden="true">🚀</span>{user ? 'Start Premium Session' : 'Start Free Trial'}</span><span aria-hidden="true" className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" /></Button></div>
             <div className="space-y-2 pt-1 text-center">
               {!user ? <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-gray-600 dark:text-gray-400 sm:text-sm"><span className="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700 dark:bg-green-500/20 dark:text-green-300">{anonymousMinutes}-min free trial</span><span>Sign in for unlimited premium sessions</span></div> : <p className="text-xs text-gray-600 dark:text-gray-400 sm:text-sm"><span className="mr-2 inline-block rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">{authenticatedMinutes}-min / sessions</span>Premium access</p>}
               <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-500"><span>🔒 Enterprise security</span><span className="hidden sm:inline" aria-hidden="true">•</span><span>100+ languages</span><span className="hidden sm:inline" aria-hidden="true">•</span><span>1000+ topics</span></p>

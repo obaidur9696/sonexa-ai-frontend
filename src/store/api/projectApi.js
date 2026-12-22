@@ -1,5 +1,5 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
-import { apiBaseUrl, createBaseQueryWithReauth } from './baseQueryWithReauth';
+import { STARTUP_TIMEOUT_MS, apiBaseUrl, createBaseQueryWithReauth } from './baseQueryWithReauth';
 
 const baseQueryWithReauth = createBaseQueryWithReauth(apiBaseUrl);
 export const projectApi = createApi({
@@ -10,6 +10,7 @@ export const projectApi = createApi({
     getWebRTCConfiguration: builder.query({
       query: ({ corporate, webrtcId, deviceFingerprint }) => ({
         url: '/v1/projects/configuration',
+        timeout: STARTUP_TIMEOUT_MS,
         params: { corporate, webrtcId },
         headers: {
           'X-Device-Fingerprint': deviceFingerprint || '',

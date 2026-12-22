@@ -10,6 +10,7 @@ import {
 
 const SearchableDropdown = ({
   options = [],
+  menuStatus,
   value,
   onChange,
   placeholder = 'Search...',
@@ -140,7 +141,8 @@ const SearchableDropdown = ({
       </button>
 
       {isOpen && (
-        <div id={listId} role="listbox" aria-labelledby={label ? labelId : undefined} className={selectMenuClasses}>
+        <div className={selectMenuClasses}>
+          {menuStatus}
           <div className="border-b border-gray-100 p-2 dark:border-white/6">
             <div className="relative">
               <svg aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 my-auto h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -160,7 +162,7 @@ const SearchableDropdown = ({
             </div>
           </div>
 
-          <div className="max-h-52 overflow-y-auto py-1">
+          <div id={listId} role="listbox" aria-labelledby={label ? labelId : undefined} className="max-h-52 overflow-y-auto py-1">
             {filteredOptions.length ? filteredOptions.map((option, index) => {
               const isSelected = option.value === value;
 

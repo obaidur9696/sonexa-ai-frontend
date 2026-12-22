@@ -1,5 +1,5 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
-import { apiBaseUrl, createBaseQueryWithReauth } from './baseQueryWithReauth';
+import { STARTUP_TIMEOUT_MS, apiBaseUrl, createBaseQueryWithReauth } from './baseQueryWithReauth';
 
 const baseQueryWithReauth = createBaseQueryWithReauth(apiBaseUrl);
 export const sessionListCacheArg = { page: 1, limit: 10, status: 'ended' };
@@ -126,7 +126,7 @@ export const sessionApi = createApi({
     }),
 
     getGlobalSessionStats: builder.query({
-      query: () => '/v1/sessions/stats/global',
+      query: () => ({ url: '/v1/sessions/stats/global', timeout: STARTUP_TIMEOUT_MS }),
       transformResponse: (response) => response.data,
       providesTags: [{ type: 'SessionStats', id: 'GLOBAL' }],
       keepUnusedDataFor: 300,

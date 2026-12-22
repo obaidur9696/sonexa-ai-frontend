@@ -1,5 +1,6 @@
 import { fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
+export const STARTUP_TIMEOUT_MS = 8000;
 export const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 // API slices have independent base-query instances. Keeping refresh promises in
@@ -29,7 +30,7 @@ export const createBaseQueryWithReauth = (baseUrl = apiBaseUrl) => {
     let refreshRequest = refreshRequests.get(baseUrl);
     if (!refreshRequest) {
       refreshRequest = baseQuery(
-        { url: '/v1/users/refresh-token', method: 'POST' },
+        { url: '/v1/users/refresh-token', method: 'POST', timeout: STARTUP_TIMEOUT_MS },
         api,
         { ...extraOptions, skipReauth: true }
       ).finally(() => refreshRequests.delete(baseUrl));

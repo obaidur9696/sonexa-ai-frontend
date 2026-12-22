@@ -90,12 +90,12 @@ const useHeroImageSlider = (images) => {
 
 const Landing = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [deviceFingerprint, setDeviceFingerprint] = useState(null);
   const corporate = import.meta.env.VITE_DEFAULT_CORPORATE || 'A2plus';
   const webrtcId = import.meta.env.VITE_DEFAULT_WEBRTC_ID || 'webrtc_talk';
-  const { data: configData } = useWebRTCConfig(corporate, webrtcId, deviceFingerprint);
-  const { globalSessionStats, isLoading: statsLoading } = useGlobalSessionStats();
+  const { data: configData, isLoading: configLoading, error: configError, refetch: retryConfig } = useWebRTCConfig(corporate, webrtcId, deviceFingerprint);
+  const { globalSessionStats, isLoading: statsLoading, error: statsError, refetch: retryStats } = useGlobalSessionStats();
 
   useEffect(() => {
     let isActive = true;
@@ -160,9 +160,15 @@ const Landing = () => {
     <div className="min-h-screen overflow-x-hidden bg-white dark:bg-gray-950">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"><div className="orb orb-brand-1 animate-orb-pulse" /><div className="orb orb-brand-2 animate-orb-alt" style={{ top: '45%', right: '-8rem' }} /><div className="orb orb-accent animate-float-slow" style={{ bottom: '5%', left: '12%' }} /></div>
       {!user && <LandingHeader onLogin={handleLogin} onSignup={handleSignup} />}
-      <HeroSection user={user} images={images} imagesReady={imagesReady} currentImageIndex={currentImageIndex} onSlideChange={setCurrentImageIndex} totalSessions={totalSessions} totalTalkTime={totalTalkTime} statsLoading={statsLoading} silencePeriod={silencePeriod} />
+      <HeroSection user={user} images={images} imagesReady={imagesReady} currentImageIndex={currentImageIndex} onSlideChange={setCurrentImageIndex} totalSessions={totalSessions} totalTalkTime={totalTalkTime} statsLoading={statsLoading} statsError={statsError} onRetryStats={retryStats} silencePeriod={silencePeriod} />
       <FeaturesSection />
-      <SessionSetup user={user} languages={languages} topics={topics} voiceAccents={voiceAccents} discussionDepth={discussionDepth} sensitivityRange={sensitivityRange} anonymousMinutes={anonymousMinutes} authenticatedMinutes={authenticatedMinutes} onStart={handleStart} />
+      <SessionSetup
+        user={user}
+        authLoading={authLoading}
+        configLoading={deviceFingerprint == null || configLoading}
+        configError={configError}
+        onRetryConfig={retryConfig}
+        languages={languages} topics={topics} voiceAccents={voiceAccents} discussionDepth={discussionDepth} sensitivityRange={sensitivityRange} anonymousMinutes={anonymousMinutes} authenticatedMinutes={authenticatedMinutes} onStart={handleStart} />
       <LandingFooter />
     </div>
   );

@@ -87,7 +87,7 @@ export const useCurrentUser = (queryOptions) => {
   // A rejected refresh can leave RTK Query's previous fulfilled value in the
   // cache. Never expose that stale user as an authenticated session.
   const user = isError ? undefined : data;
-  // Only the very first auth lookup should replace the page with a loader.
+  // Only the first auth lookup can gate routes that wait for user state.
   // Background refetches must keep the current route mounted so forms do not
   // lose local validation or server-error state.
   return { user, isLoading, isFetching, error, isAuthenticated: Boolean(user) };

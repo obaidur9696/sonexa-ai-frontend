@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react';
 import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { HERO_PARTICLES, HERO_STATS } from './landingConstants';
@@ -13,6 +14,8 @@ const HeroSection = memo(({
   totalSessions,
   totalTalkTime,
   statsLoading,
+  statsError,
+  onRetryStats,
   silencePeriod,
 }) => {
   const hasImages = imagesReady && images.length > 0;
@@ -45,7 +48,22 @@ const HeroSection = memo(({
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }} className="mx-auto max-w-4xl text-center">
           <div className="mb-6 flex min-h-5 flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium tracking-wide text-white/70 sm:text-sm">
-            {statsLoading ? <span className="animate-pulse">Loading conversation statistics…</span> : <>
+            {statsLoading ? (
+              <span role="status" className="h-2 w-44 animate-pulse rounded-full bg-white/20">
+                <span className="sr-only">Loading conversation statistics</span>
+              </span>
+            ) : statsError ? (
+              <button
+                type="button"
+                onClick={onRetryStats}
+                aria-label="Refresh conversation statistics"
+                title="Refresh conversation statistics"
+                className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/80 transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+              >
+                Live stats unavailable
+                <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 motion-safe:transition-transform group-hover:rotate-45" />
+              </button>
+            ) : <>
               <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{totalSessions.toLocaleString()} conversations completed</span>
               {totalTalkTime !== '0s' && <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />{totalTalkTime} total talk time</span>}
             </>}

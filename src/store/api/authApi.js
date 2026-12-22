@@ -1,5 +1,5 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
-import { apiBaseUrl, createBaseQueryWithReauth } from './baseQueryWithReauth';
+import { STARTUP_TIMEOUT_MS, apiBaseUrl, createBaseQueryWithReauth } from './baseQueryWithReauth';
 
 const baseQueryWithReauth = createBaseQueryWithReauth(apiBaseUrl);
 
@@ -22,7 +22,7 @@ export const authApi = createApi({
       invalidatesTags: ['User'],
     }),
     getCurrentUser: builder.query({
-      query: () => '/v1/users/current-user',
+      query: () => ({ url: '/v1/users/current-user', timeout: STARTUP_TIMEOUT_MS }),
       providesTags: ['User'],
       keepUnusedDataFor: 300,
     }),
